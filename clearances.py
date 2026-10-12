@@ -1,24 +1,22 @@
-from pathlib import Path
+import glob
+import os
 
 import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-# project root (equivalent of here())
-here = Path(__file__).resolve().parent
-
 # paths for arrest data
-arrest_paths = sorted(str(p) for p in (here / "data" / "arrestee").glob("*parquet"))
+arrest_paths = sorted(glob.glob("data/arrestee/*parquet"))
 
 # paths for offense data
-offense_paths = sorted(str(p) for p in (here / "data" / "offense").glob("*parquet"))
+offense_paths = sorted(glob.glob("data/offense/*parquet"))
 
 # paths for admin data
-admin_paths = sorted(str(p) for p in (here / "data" / "administrative").glob("*parquet"))
+admin_paths = sorted(glob.glob("data/administrative/*parquet"))
 
 # output folder, one parquet file per year
-out_dir = here / "data" / "offense_level_clearance"
-out_dir.mkdir(exist_ok=True)
+out_dir = "data/offense_level_clearance"
+os.makedirs(out_dir, exist_ok=True)
 
 DATE_COLS = ["incident_date", "arrest_date", "exceptional_clearance_date"]
 
@@ -101,7 +99,7 @@ for yr in range(2015, 2025):
             table = table.set_column(i, field.name, table[field.name].cast(pa.date32()))
         elif pa.types.is_large_string(field.type):
             table = table.set_column(i, field.name, table[field.name].cast(pa.string()))
-    pq.write_table(table, out_dir / f"offense_level_clearance_{yr}.parquet")
+    pq.write_table(table, f"{out_dir}/offense_level_clearance_{yr}.parquet")
 
     # free memory
     del adf, odf, offense_arrestee, mdf, offense_arrestee_admin, table
