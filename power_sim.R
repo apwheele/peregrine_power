@@ -10,7 +10,7 @@ start_year <- 2019                   # first year of the balanced panel
 rollout_years <- 2021:2024           # years agencies can adopt Peregrine
 k_values <- c(5, 10, 25)             # agencies adopting in each rollout year
 effects <- c(0, 0.01, 0.03, 0.05)    # % increase in outcome (0 = false positive check)
-n_reps <- 25                         # random rollouts per time unit x outcome x crime x K x effect
+n_reps <- 100                        # random rollouts per time unit x outcome x crime x K x effect
 n_cores <- 10                        # parallel workers
 
 # balanced panels from start_year on; time = year (yearly) or month counter (monthly)
