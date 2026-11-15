@@ -1,22 +1,32 @@
+####################
+# Power analysis for a staggered Peregrine rollout. Each run randomly picks K agencies
+# per rollout year, adds an X% change to the outcome after adoption (increase for clearances,
+# reduction for crime counts), re-estimates the
+# effect with the imputation estimator, and checks whether the 95% CI excludes 0.
+# ##################
+
+# CRAN packages: install.packages(c("tidyverse", "arrow", "here", "data.table", "doParallel"))
 library(tidyverse)
 library(arrow)
 library(here)
 library(data.table)
-library(staggeredpower)
+library(staggeredpower)  # this is installed via github https://github.com/zjelveh/staggeredpower
 library(doParallel)
 
 # settings
 start_year <- 2019                   # first year of the balanced panel
 rollout_years <- 2021:2024           # years agencies can adopt Peregrine
 k_values <- c(5, 10, 25)             # agencies adopting in each rollout year
-effects <- c(0, 0.01, 0.03, 0.05)    # % increase in outcome (0 = false positive check)
+effects <- c(0, 0.01, 0.03, 0.05)    # % change in outcome: increase for clearances, reduction for crime counts (0 = false positive check)
+outcomes <- c("clear_share", "n_cleared", "n_offenses")  # clearance share, cleared count, crime count
 n_reps <- 100                        # random rollouts per time unit x outcome x crime x K x effect
 n_cores <- 10                        # parallel workers
 
 # balanced panels from start_year on; time = year (yearly) or month counter (monthly)
 yearly <- read_parquet(here("data", "agency_year_clearance.parquet")) |>
   filter(first_full_year <= start_year, year >= start_year) |>
-  mutate(time = year)
+  mutate(time = year,
+      n_offenses = as.numeric(n_offenses))  # stored as integer; staggeredpower would truncate the counterfactual
 
 monthly <- read_parquet(here("data", "agency_month_clearance.parquet")) |>
   filter(first_full_year <= start_year, year >= start_year) |>
@@ -28,7 +38,7 @@ n_agencies <- yearly |>
   count(crime, name = "n_agencies")
 
 jobs <- expand_grid(time_unit = c("year", "month"),
-                    outcome = c("clear_share", "n_cleared"),
+                    outcome = outcomes,
                     crime = unique(yearly$crime),
                     k = k_values,
                     effect = effects,
@@ -36,6 +46,8 @@ jobs <- expand_grid(time_unit = c("year", "month"),
   left_join(n_agencies, by = "crime") |>
   # skip if fewer untreated agencies would be left than treated ones
   filter(k * length(rollout_years) <= n_agencies / 2) |>
+  # n_offenses was added later; putting it last keeps the seeds of the earlier runs
+  arrange(outcome == "n_offenses") |>
   mutate(job = row_number())
 
 # one simulation run: random rollout, inject effect, re-estimate with imputation estimator
@@ -65,7 +77,7 @@ run_one <- function(job) {
         pop = 100000) |>       # constant so the Poisson draw for counts is on the count scale
     as.data.table()
 
-  # clear_share: binomial draws out of denom; n_cleared: Poisson draws of the count
+  # clear_share: binomial draws out of denom; n_cleared and n_offenses: Poisson draws of the count
   is_share <- job$outcome == "clear_share"
 
   out <- run_power_analysis(
@@ -80,7 +92,7 @@ run_one <- function(job) {
     pop_var = if (is_share) NULL else "pop",
     pta_type = "imputation",
     models_to_run = "imputation",
-    percent_effect = 1 + job$effect,
+    percent_effect = if (job$outcome == "n_offenses") 1 - job$effect else 1 + job$effect,  # crime goes down, clearances go up
     n_sims = 1,
     allow_unbalanced_panel = TRUE,
     noise_spec = list(engine = "iid", obs_model = if (is_share) "binomial" else "poisson"))
@@ -121,22 +133,50 @@ write_csv(power, here("output", "power_sim_summary.csv"))
 
 # power curves (adapted from the staggeredpower README), one plot per time unit x outcome
 for (tu in c("year", "month")) {
-  for (oc in c("clear_share", "n_cleared")) {
-    power_plot <- ggplot(power |> filter(time_unit == tu, outcome == oc),
+  for (oc in outcomes) {
+    # violent/property totals have their own figures below
+    power_plot <- ggplot(power |> filter(time_unit == tu, outcome == oc, !crime %in% c("violent", "property")),
            aes(x = effect, y = power, color = factor(k))) +
       geom_line() +
       geom_point() +
       geom_hline(yintercept = 0.80, linetype = "dashed") +
-      facet_wrap(~ crime) +
+      facet_wrap(~ crime, nrow = 2) +           # 4 panels on top, 3 below
       scale_x_continuous(breaks = effects, labels = scales::percent) +
       scale_y_continuous(limits = c(0, 1)) +
       labs(title = paste0("Statistical Power by Effect Size (", oc, ", ", tu, "ly)"),
-           x = "Simulated Increase",
+           x = if (oc == "n_offenses") "Simulated Reduction" else "Simulated Increase",
            y = "Power",
            color = "Agencies per Rollout Year (K)") +
-      theme_minimal()
+      theme_minimal() +
+      theme(legend.position = "inside",          # legend in the empty bottom-right cell
+            legend.position.inside = c(0.88, 0.25))
 
     ggsave(here("output", paste0("power_curves_", tu, "_", oc, ".png")),
-           power_plot, width = 10, height = 8)
+           power_plot, width = 12, height = 7)
   }
+}
+
+# violent and property bins only, clearance share and crime counts, for the report
+for (tu in c("year", "month")) {
+  power_plot <- ggplot(power |>
+                         filter(time_unit == tu, crime %in% c("violent", "property"),
+                                outcome %in% c("clear_share", "n_offenses")) |>
+                         mutate(outcome = if_else(outcome == "clear_share", "Clearance share (increase)",
+                                                  "Crime count (reduction)"),
+                                crime = str_to_title(crime)),
+         aes(x = effect, y = power, color = factor(k))) +
+    geom_line() +
+    geom_point() +
+    geom_hline(yintercept = 0.80, linetype = "dashed") +
+    facet_grid(outcome ~ crime) +
+    scale_x_continuous(breaks = effects, labels = scales::percent) +
+    scale_y_continuous(limits = c(0, 1)) +
+    labs(title = paste0("Statistical Power by Effect Size, Violent and Property (", tu, "ly)"),
+         x = "Simulated Effect",
+         y = "Power",
+         color = "Agencies per Rollout Year (K)") +
+    theme_minimal()
+
+  ggsave(here("output", paste0("power_curves_", tu, "_violent_property.png")),
+         power_plot, width = 8, height = 7)
 }
