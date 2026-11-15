@@ -131,6 +131,12 @@ power <- results |>
 
 write_csv(power, here("output", "power_sim_summary.csv"))
 
+# readable names for plot titles and panels
+outcome_labels <- c(clear_share = "Clearance Share", n_cleared = "Cleared Offenses", n_offenses = "Crime Counts")
+crime_labels <- c(agg_assault = "Agg. Assault", burglary = "Burglary", larceny = "Larceny",
+                  mvt = "Motor Vehicle Theft", rape = "Rape", robbery = "Robbery",
+                  simple_assault = "Simple Assault")
+
 # power curves (adapted from the staggeredpower README), one plot per time unit x outcome
 for (tu in c("year", "month")) {
   for (oc in outcomes) {
@@ -140,10 +146,10 @@ for (tu in c("year", "month")) {
       geom_line() +
       geom_point() +
       geom_hline(yintercept = 0.80, linetype = "dashed") +
-      facet_wrap(~ crime, nrow = 2) +           # 4 panels on top, 3 below
+      facet_wrap(~ crime, nrow = 2, labeller = as_labeller(crime_labels)) +  # 4 panels on top, 3 below
       scale_x_continuous(breaks = effects, labels = scales::percent) +
       scale_y_continuous(limits = c(0, 1)) +
-      labs(title = paste0("Statistical Power by Effect Size (", oc, ", ", tu, "ly)"),
+      labs(title = paste0("Statistical Power by Effect Size, ", outcome_labels[[oc]], " (", tu, "ly)"),
            x = if (oc == "n_offenses") "Simulated Reduction" else "Simulated Increase",
            y = "Power",
            color = "Agencies per Rollout Year (K)") +
@@ -179,4 +185,29 @@ for (tu in c("year", "month")) {
 
   ggsave(here("output", paste0("power_curves_", tu, "_violent_property.png")),
          power_plot, width = 8, height = 7)
+}
+
+# violent and property totals on their own, one plot per time unit x outcome
+for (tu in c("year", "month")) {
+  for (oc in outcomes) {
+    power_plot <- ggplot(power |>
+                           filter(time_unit == tu, outcome == oc, crime %in% c("violent", "property")) |>
+                           mutate(crime = str_to_title(crime)),
+           aes(x = effect, y = power, color = factor(k))) +
+      geom_line() +
+      geom_point() +
+      geom_hline(yintercept = 0.80, linetype = "dashed") +
+      facet_wrap(~ crime) +
+      scale_x_continuous(breaks = effects, labels = scales::percent) +
+      scale_y_continuous(limits = c(0, 1)) +
+      labs(title = paste0("Statistical Power by Effect Size, ", outcome_labels[[oc]], " (", tu, "ly)"),
+           x = if (oc == "n_offenses") "Simulated Reduction" else "Simulated Increase",
+           y = "Power",
+           color = "Agencies per Rollout Year (K)") +
+      theme_minimal() +
+      theme(legend.position = "bottom")
+
+    ggsave(here("output", paste0("power_curves_", tu, "_", oc, "_violent_property.png")),
+           power_plot, width = 8, height = 5)
+  }
 }
