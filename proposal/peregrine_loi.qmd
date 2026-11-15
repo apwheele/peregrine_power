@@ -1,0 +1,65 @@
+---
+title: "Analyzing the Effect of Peregrine on Crime and Clearances"
+date: today
+date-format: "M/D/YYYY"
+bibliography: references.bib
+link-citations: true
+reference-section-title: References
+format:
+  docx:
+    reference-doc: CDC_Template.docx
+    toc: false
+---
+
+**Principal Investigator:** Andrew Wheeler, PhD\
+<andrew.wheeler@crimede-coder.com>
+
+**Consultant:** Marc Olson\
+<marc.olson@crimede-coder.com>
+
+*Funding recipient:* [CRIME De-Coder LLC](https://crimede-coder.com)
+
+# Research Question
+
+Peregrine is software that helps detectives and analysts identify crime series. City contracts for it run in the mid six figures. At that price it deserves an independent estimate of whether it works.
+
+The question is whether adoption does two things: reduce reported crime, and increase clearances.
+
+A large share of crime is serial, and an arrest cuts off the rest of the series. In Dallas, an arrest lowered the probability of a near-repeat follow-up by about 20% to 40% for shootings, robbery, burglary, and theft from motor vehicles [@wheeler2021breaking]. Peregrine is meant to help investigators make those links sooner. If it does, clearances should rise and later crimes in the series should fall. This study estimates those two effects.
+
+# Study Design
+
+The design is a difference-in-differences on the staggered rollout of Peregrine. Agencies adopt in different months. Agencies that adopt later, and agencies that never adopt, are the comparison group. We will get the list of agencies and the adoption dates from Peregrine.
+
+Outcomes come from public NIBRS data, using Jacob Kaplan's concatenated files [@kaplan2025nibrs]. We will estimate effects on crime counts and on clearance rates, for violent crime, property crime, and the separate index offenses. Peregrine applies across crime types, so the overall violent and property series are the main outcomes. We will still report each crime on its own.
+
+Estimates use the imputation estimator for staggered adoption, which remains valid when effects differ across agencies and change after the start date [@borusyak2024revisiting]. A recent study of fixed license plate readers used the same kind of design, staggered deployment measured against NIBRS, and found an 11% decline in motor vehicle theft after installation, along with a 16% increase in theft arrests that had already started to rise in the months before the cameras [@mourtgos2026alpr]. Those estimates are a reasonable scale for what a crime-series technology can produce. The monthly design here is powered for smaller shifts than that in the aggregate series.
+
+Power for the clearance outcomes is already simulated. The code and the full set of monthly and yearly results are at <https://github.com/Marcolson48/peregrine_power>. The simulations use Zubin Jelveh's `staggeredpower` package [@jelveh2026staggeredpower] and the same imputation estimator we will use in the analysis.
+
+To estimate power, we simulate what a staggered rollout of Peregrine to multiple agencies over this time period would look like. To do that, we randomly assign k agencies to meet the roll out, and alter the observed crime counts or clearance rates to simulate an actual treatment effect. Power is dictated by the size of the treatment, as well as the number of agencies that receive the treatment. @fig-power displays the power for case clearances, with different colors for the number of agency rollouts (5, 10, and 25), and the X axis displays percentage point increases in clearances. With k=25 agencies, the results are well powered at 3% increases in violent crimes. Power does not get to 80% for property crimes, but is close, with a five percentage point increase with 25 agencies. The rollout of 25 agencies per year is reasonable, given our estimates of the number of agencies that have adopted Peregrine scraping web sources.^[Those preliminary counts are in `proposal/peregrine_agencies.xlsx` in the repository. The data were scraped with the xAI Grok bot. For the analysis we will use a file of deployments and dates supplied directly by Peregrine.]
+
+![Monthly power for case clearances. Each panel is one series. Agg_assault is aggravated assault, mvt is motor vehicle theft, and violent and property are the aggregates. Line color is how many agencies adopt per year. The dashed line is 80% power.](../output/power_curves_month_clear_share.png){#fig-power fig-align="center" width="6.5in"}
+
+# Written Deliverables
+
+- Months 1--3, obtain the Peregrine adoption list and dates.
+- Months 3--12, estimate the models on the NIBRS panel and send Arnold Ventures a preliminary report.
+- Months 12--24, present the work, post a pre-print, and submit the paper.
+
+The rate is \$400 per hour.
+
+- Gathering the data from Peregrine, 10 hours.
+- Conducting the statistical analysis, 20 hours.
+- Writing the report and the scholarly outputs, 40 hours.
+- Presenting the work, 30 hours.
+
+Labor is 100 hours, or \$40,000. I also ask for \$3,000 in travel so both of us can present. I will travel and present the work at the *American Society of Evidence Based Policing*. Marc Olson will present at a scholarly conference, such as the American Society of Criminology.
+
+The total budget is \$43,000. CRIME De-Coder is an independent LLC, and I have no overhead fee.
+
+# Study Team
+
+**Principal Investigator, Andrew Wheeler.** Andrew Wheeler has a PhD in criminal justice from SUNY Albany and has collaborated with police departments across the United States. His research has focused on outcome analyses, predictive policing applications, and operations research. He is a data scientist in the private sector and runs CRIME De-Coder, the firm that will conduct this work. His CV is at <https://andrewpwheeler.com/c-v/>.
+
+**Consultant, Marc Olson.** Marc Olson is a PhD student in Criminology and Criminal Justice at the University of South Carolina. He has published on policing, including the temporal dynamics of officer discretion [@olson2026tough], and he has an interest in causal methods.
