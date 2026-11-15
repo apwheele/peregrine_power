@@ -3,3 +3,4 @@ data/*
 !data/README.md
 __pycache__
 r_scripts
+proposal/prior/
