@@ -41,9 +41,40 @@ To estimate power, we simulate what a staggered rollout of Peregrine to multiple
 
 ![Monthly power for case clearances. Each panel is one series. Agg_assault is aggravated assault, mvt is motor vehicle theft, and violent and property are the aggregates. Line color is how many agencies adopt per year. The dashed line is 80% power.](../output/power_curves_month_clear_share.png){#fig-power fig-align="center" width="6.5in"}
 
+# Pre-Registration Plan
+
+This section is the pre-registration plan for the outcome analysis. It will be posted publicly before any analyses are run. Any deviations from it will be stated explicitly in final paper.
+
+## Data and Sample
+
+Offenses, arrests, and exceptional clearances come from the NIBRS offense, arrestee, and administrative segments from 2015-2024. Peregrine will supply the list of participating agencies and their specific adoption timing. Agencies will be matched to NIBRS data by ORI. For each crime series, an agency enters the panel from the first year after which every year has all 12 months reported, at least 20 offenses net of exceptional clearances.
+
+## Outcomes
+
+The unit of analysis is the agency-month and agency-year. Within each outcome type, analyses will investigate total violent crime, total property crime, and individual index offenses, each transformed in to:
+
+- **Clearance rates:** offenses cleared by an arrest divided by total offenses minus those exceptionally cleared.
+- **Clearance counts:** the number of offenses cleared by an arrest, transformed to $\log(\text{offenses} + 1)$.
+- **Crime counts:** the number of reported offenses, transformed to $\log(\text{offenses} + 1)$.
+
+
+## Estimation
+
+Since Peregrine adoption is staggered across time, effects will be estimated with the imputation staggered difference-in-differences estimator [@borusyak2024revisiting], yielding the average treatment effect on the treated (ATT). Additionally, event-study estimates for each month after adoption will be reported alongside it to identify effect changes over time and facilitate parallel trends testing procedures.
+
+## Robustness
+
+These are reported in full but are not the basis for the main conclusions:
+
+- Count models for count outcomes
+- The Callaway and Sant'Anna estimator as an alternative to the imputation estimator
+- Quarterly and yearly aggregation
+- Placebo testing, randomly shuffling adoption dates to investigate the potential Type I error
+- Various control agency subsets
+
 # Written Deliverables
 
-- Months 1--3, obtain the Peregrine adoption list and dates.
+- Months 1--3, obtain the Peregrine adoption list and dates, and publicly post the pre-registration plan above before estimating any effects.
 - Months 3--12, estimate the models on the NIBRS panel and send Arnold Ventures a preliminary report.
 - Months 12--24, present the work, post a pre-print, and submit the paper.
 

@@ -18,7 +18,7 @@ start_year <- 2019                   # first year of the balanced panel
 rollout_years <- 2021:2024           # years agencies can adopt Peregrine
 k_values <- c(5, 10, 25)             # agencies adopting in each rollout year
 effects <- c(0, 0.01, 0.03, 0.05)    # % change in outcome: increase for clearances, reduction for crime counts (0 = false positive check)
-outcomes <- c("clear_share", "n_cleared", "n_offenses")  # clearance share, cleared count, crime count
+outcomes <- c("clear_share", "n_cleared", "n_offenses", "log_offenses")  # clearance share, cleared count, crime count, log(crime count + 1)
 n_reps <- 100                        # random rollouts per time unit x outcome x crime x K x effect
 n_cores <- 10                        # parallel workers
 
@@ -26,11 +26,13 @@ n_cores <- 10                        # parallel workers
 yearly <- read_parquet(here("data", "agency_year_clearance.parquet")) |>
   filter(first_full_year <= start_year, year >= start_year) |>
   mutate(time = year,
-      n_offenses = as.numeric(n_offenses))  # stored as integer; staggeredpower would truncate the counterfactual
+      n_offenses = as.numeric(n_offenses),  # stored as integer; staggeredpower would truncate the counterfactual
+      log_offenses = log(n_offenses + 1))
 
 monthly <- read_parquet(here("data", "agency_month_clearance.parquet")) |>
   filter(first_full_year <= start_year, year >= start_year) |>
-  mutate(time = month_id)
+  mutate(time = month_id,
+      log_offenses = log(n_offenses + 1))
 
 # one row per simulation run
 n_agencies <- yearly |>
@@ -46,8 +48,8 @@ jobs <- expand_grid(time_unit = c("year", "month"),
   left_join(n_agencies, by = "crime") |>
   # skip if fewer untreated agencies would be left than treated ones
   filter(k * length(rollout_years) <= n_agencies / 2) |>
-  # n_offenses was added later; putting it last keeps the seeds of the earlier runs
-  arrange(outcome == "n_offenses") |>
+  # n_offenses and then log_offenses were added later; putting them last keeps the seeds of the earlier runs
+  arrange(outcome %in% c("n_offenses", "log_offenses"), outcome == "log_offenses") |>
   mutate(job = row_number())
 
 # one simulation run: random rollout, inject effect, re-estimate with imputation estimator
@@ -77,8 +79,11 @@ run_one <- function(job) {
         pop = 100000) |>       # constant so the Poisson draw for counts is on the count scale
     as.data.table()
 
-  # clear_share: binomial draws out of denom; n_cleared and n_offenses: Poisson draws of the count
+  # clear_share: binomial draws out of denom; n_cleared and n_offenses: Poisson draws of the count;
+  # log_offenses: already log(x + 1), so staggeredpower adds log(percent_effect) with normal noise
   is_share <- job$outcome == "clear_share"
+  is_log <- job$outcome == "log_offenses"
+  is_crime <- job$outcome %in% c("n_offenses", "log_offenses")
 
   out <- run_power_analysis(
     data_clean = sim_df,
@@ -89,13 +94,15 @@ run_one <- function(job) {
     treat_ind_var = "treat",
     outcome = job$outcome,
     total_count_var = if (is_share) "denom" else NULL,
-    pop_var = if (is_share) NULL else "pop",
+    pop_var = if (is_share || is_log) NULL else "pop",
+    transform_outcome = if (is_log) "log" else NULL,
     pta_type = "imputation",
     models_to_run = "imputation",
-    percent_effect = if (job$outcome == "n_offenses") 1 - job$effect else 1 + job$effect,  # crime goes down, clearances go up
+    percent_effect = if (is_crime) 1 - job$effect else 1 + job$effect,  # crime goes down, clearances go up
     n_sims = 1,
     allow_unbalanced_panel = TRUE,
-    noise_spec = list(engine = "iid", obs_model = if (is_share) "binomial" else "poisson"))
+    noise_spec = list(engine = "iid",
+                      obs_model = if (is_share) "binomial" else if (is_log) "gaussian" else "poisson"))
 
   out$final_power |>
     mutate(time_unit = job$time_unit, crime = job$crime, k = job$k,
@@ -132,7 +139,8 @@ power <- results |>
 write_csv(power, here("output", "power_sim_summary.csv"))
 
 # readable names for plot titles and panels
-outcome_labels <- c(clear_share = "Clearance Share", n_cleared = "Cleared Offenses", n_offenses = "Crime Counts")
+outcome_labels <- c(clear_share = "Clearance Share", n_cleared = "Cleared Offenses", n_offenses = "Crime Counts",
+                    log_offenses = "Log Crime Counts")
 crime_labels <- c(agg_assault = "Agg. Assault", burglary = "Burglary", larceny = "Larceny",
                   mvt = "Motor Vehicle Theft", rape = "Rape", robbery = "Robbery",
                   simple_assault = "Simple Assault")
@@ -150,7 +158,7 @@ for (tu in c("year", "month")) {
       scale_x_continuous(breaks = effects, labels = scales::percent) +
       scale_y_continuous(limits = c(0, 1)) +
       labs(title = paste0("Statistical Power by Effect Size, ", outcome_labels[[oc]], " (", tu, "ly)"),
-           x = if (oc == "n_offenses") "Simulated Reduction" else "Simulated Increase",
+           x = if (oc %in% c("n_offenses", "log_offenses")) "Simulated Reduction" else "Simulated Increase",
            y = "Power",
            color = "Agencies per Rollout Year (K)") +
       theme_minimal() +
@@ -166,9 +174,9 @@ for (tu in c("year", "month")) {
 for (tu in c("year", "month")) {
   power_plot <- ggplot(power |>
                          filter(time_unit == tu, crime %in% c("violent", "property"),
-                                outcome %in% c("clear_share", "n_offenses")) |>
+                                outcome %in% c("clear_share", "log_offenses")) |>
                          mutate(outcome = if_else(outcome == "clear_share", "Clearance share (increase)",
-                                                  "Crime count (reduction)"),
+                                                  "Log crime count (reduction)"),
                                 crime = str_to_title(crime)),
          aes(x = effect, y = power, color = factor(k))) +
     geom_line() +
@@ -201,7 +209,7 @@ for (tu in c("year", "month")) {
       scale_x_continuous(breaks = effects, labels = scales::percent) +
       scale_y_continuous(limits = c(0, 1)) +
       labs(title = paste0("Statistical Power by Effect Size, ", outcome_labels[[oc]], " (", tu, "ly)"),
-           x = if (oc == "n_offenses") "Simulated Reduction" else "Simulated Increase",
+           x = if (oc %in% c("n_offenses", "log_offenses")) "Simulated Reduction" else "Simulated Increase",
            y = "Power",
            color = "Agencies per Rollout Year (K)") +
       theme_minimal() +

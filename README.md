@@ -10,7 +10,7 @@ The `clearances.py` file reads in the data year by year, and merges arrests, off
 
 Peregrine adoption simulated power analysis. Staggered DiD, imputation estimator.
 
-Power analyses investigated individual index crimes and violent/property bins, at the monthly/yearly level, in proportion of incidents cleared, raw N incidents cleared, and raw N offenses (crime counts) form. Clearance outcomes simulate an increase; crime counts simulate a reduction. This power analysis starts in 2019 in order to increase the N agencies that are usable in the data (~1500). Starting in 2015 would result in ~500 fewer agencies and likely harm statistical power more than extra time periods would help. The runs iterate over K-adopting agencies per year (5, 10, 25), and effect size in terms of percentage (1, 3, 5).
+Power analyses investigated individual index crimes and violent/property bins, at the monthly/yearly level, in proportion of incidents cleared, raw N incidents cleared, raw N offenses (crime counts), and log(N offenses + 1) form. Clearance outcomes simulate an increase; crime counts simulate a reduction. This power analysis starts in 2019 in order to increase the N agencies that are usable in the data (~1500). Starting in 2015 would result in ~500 fewer agencies and likely harm statistical power more than extra time periods would help. The runs iterate over K-adopting agencies per year (5, 10, 25), and effect size in terms of percentage (1, 3, 5).
 
 
 ### Clearance share
@@ -62,6 +62,22 @@ Smallest effect size that is powered across models. Dash means none.
 | Larceny | — | — | — | — | — | — |
 | Motor vehicle theft | — | — | — | — | — | — |
 
+### Log offenses (log(crime count + 1) reduction)
+
+Smallest effect size that is powered across models. Dash means none.
+
+| Crime | Yearly K=5 | Yearly K=10 | Yearly K=25 | Monthly K=5 | Monthly K=10 | Monthly K=25 |
+|---|---|---|---|---|---|---|
+| Violent (all) | — | — | 5% | — | 5% | 3% |
+| Aggravated assault | — | — | 5% | — | 5% | 3% |
+| Robbery | — | — | 5% | — | 5% | 5% |
+| Rape | — | — | 5% | — | 5% | 5% |
+| Simple assault | — | — | 5% | 5% | 5% | 3% |
+| Property (all) | — | — | 5% | 5% | 5% | 3% |
+| Burglary | — | — | 5% | — | 5% | 3% |
+| Larceny | — | — | 5% | 5% | 5% | 3% |
+| Motor vehicle theft | — | — | — | — | 5% | 5% |
+
 ### Violent and property, yearly
 
 ![Power curves, violent and property, yearly](output/power_curves_year_violent_property.png)
@@ -94,3 +110,10 @@ Smallest effect size that is powered across models. Dash means none.
 
 ![Power curves, offenses, monthly](output/power_curves_month_n_offenses.png)
 
+### Log offenses, yearly
+
+![Power curves, log offenses, yearly](output/power_curves_year_log_offenses.png)
+
+### Log offenses, monthly
+
+![Power curves, log offenses, monthly](output/power_curves_month_log_offenses.png)
