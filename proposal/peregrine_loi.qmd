@@ -21,25 +21,27 @@ format:
 
 # Research Question
 
-Peregrine is software that helps detectives and analysts identify crime series. City contracts for it run in the mid six figures. At that price it deserves an independent estimate of whether it works.
+Peregrine is a data analytics software become popular among policing agencies. It is a data integration tool, aimed at helping analysts and investigators comb through large sets of data (often in disparate databases), to identify linkages across cases. These linkages should theoretically be helpful in solving crime faster.
 
-The question is whether adoption does two things: reduce reported crime, and increase clearances.
+The question is whether adoption does two things: reduce reported crime, and increase clearances. Peregrine contracts are often in the mid six figures for cities, so an independent evaluation of the software is important for police departments determining whether the software purchase makes sense, or whether the funds should be spent on something else.
 
-A large share of crime is serial, and an arrest cuts off the rest of the series. In Dallas, an arrest lowered the probability of a near-repeat follow-up by about 20% to 40% for shootings, robbery, burglary, and theft from motor vehicles [@wheeler2021breaking]. Peregrine is meant to help investigators make those links sooner. If it does, clearances should rise and later crimes in the series should fall. This study estimates those two effects.
+A large share of crime is committed by repeat offenders. Increasing arrest clearances can prevent future crimes through incapacitation or general deterrence. For one example, @wheeler2021breaking show that arrests lower the probability of near repeat shootings, robberies, burglaries, and motor vehicle thefts by 20 to 40%. Peregrine is meant to help investigators make those links sooner. If it does, clearances should rise and later crimes in the series should fall. This study estimates those two effects.
 
 # Study Design
 
-The design is a difference-in-differences on the staggered rollout of Peregrine. Agencies adopt in different months. Agencies that adopt later, and agencies that never adopt, are the comparison group. We will get the list of agencies and the adoption dates from Peregrine.
+The design is a difference-in-differences on the staggered rollout of Peregrine. Agencies purchase and adopt the Peregrine software in different months. Agencies that adopt later, and agencies that never adopt, are the comparison group. We will get the list of agencies and the adoption dates from Peregrine.
 
-Outcomes come from public NIBRS data, using Jacob Kaplan's concatenated files [@kaplan2025nibrs]. We will estimate effects on crime counts and on clearance rates, for violent crime, property crime, and the separate index offenses. Peregrine applies across crime types, so the overall violent and property series are the main outcomes. We will still report each crime on its own.
+Outcomes come from public NIBRS data, using Jacob Kaplan's concatenated files [@kaplan2025nibrs]. The main outcomes are clearance rates and crime counts transformed as $\log(\text{count} + 1)$. Because the effects should work across all crime types, pooling them into overall violent and property series is a way to reasonably gain more power. Those pooled crime types will be the main endpoints for both main outcomes. Secondary outcomes include clearance counts by crime type, Poisson models for crime counts (combined and by crime type), and logit models for clearance proportions (combined and by crime type).
 
 Estimates use the imputation estimator for staggered adoption, which remains valid when effects differ across agencies and change after the start date [@borusyak2024revisiting]. A recent study of fixed license plate readers used the same kind of design, staggered deployment measured against NIBRS, and found an 11% decline in motor vehicle theft after installation, along with a 16% increase in theft arrests that had already started to rise in the months before the cameras [@mourtgos2026alpr]. Those estimates are a reasonable scale for what a crime-series technology can produce. The monthly design here is powered for smaller shifts than that in the aggregate series.
 
-Power for the clearance outcomes is already simulated. The code and the full set of monthly and yearly results are at <https://github.com/Marcolson48/peregrine_power>. The simulations use Zubin Jelveh's `staggeredpower` package [@jelveh2026staggeredpower] and the same imputation estimator we will use in the analysis.
+We use simulations to demonstrate the power of such a design, given approximate roll out and reasonable effect sizes. The shown analysis uses monthly estimates, with crime counts modeled as $\log(\text{count} + 1)$. The code and the full set of results, including individual crime types, are at <https://github.com/Marcolson48/peregrine_power>. The simulations use Zubin Jelveh's `staggeredpower` package [@jelveh2026staggeredpower] and the same imputation estimator we will use in the analysis.
 
-To estimate power, we simulate what a staggered rollout of Peregrine to multiple agencies over this time period would look like. To do that, we randomly assign k agencies to meet the roll out, and alter the observed crime counts or clearance rates to simulate an actual treatment effect. Power is dictated by the size of the treatment, as well as the number of agencies that receive the treatment. @fig-power displays the power for case clearances, with different colors for the number of agency rollouts (5, 10, and 25), and the X axis displays percentage point increases in clearances. With k=25 agencies, the results are well powered at 3% increases in violent crimes. Power does not get to 80% for property crimes, but is close, with a five percentage point increase with 25 agencies. The rollout of 25 agencies per year is reasonable, given our estimates of the number of agencies that have adopted Peregrine scraping web sources.^[Those preliminary counts are in `proposal/peregrine_agencies.xlsx` in the repository. The data were scraped with the xAI Grok bot. For the analysis we will use a file of deployments and dates supplied directly by Peregrine.]
+To estimate power, we simulate what a staggered rollout of Peregrine to multiple agencies over this time period would look like. To do that, we randomly assign k agencies to meet the roll out, and alter the observed crime counts or clearance rates to simulate an actual treatment effect. Power is dictated by the size of the treatment, as well as the number of agencies that receive the treatment. @fig-power-clear and @fig-power-counts display power for the pooled property and violent series. Different colors are the number of agency rollouts (5, 10, and 25). @fig-power-clear shows clearance rates, and @fig-power-counts shows crime counts transformed as $\log(\text{count} + 1)$. With k=25 agencies, clearance rates are well powered at 3% increases in violent crime. Power does not get to 80% for property crime clearances, but is close, with a five percent increase and 25 agencies. For the $\log(\text{count} + 1)$ crime-count models, the design is well powered at a 3% reduction for both violent and property crime with 25 agencies. Power curves for individual crime types are in the repository. The rollout of 25 agencies per year is reasonable, given our estimates of the number of agencies that have adopted Peregrine scraping web sources.^[Those preliminary counts are in `proposal/peregrine_agencies.xlsx` in the repository. The data were scraped with the xAI Grok bot. For the analysis we will use a file of deployments and dates supplied directly by Peregrine.]
 
-![Monthly power for case clearances. Each panel is one series. Agg_assault is aggravated assault, mvt is motor vehicle theft, and violent and property are the aggregates. Line color is how many agencies adopt per year. The dashed line is 80% power.](../output/power_curves_month_clear_share.png){#fig-power fig-align="center" width="6.5in"}
+![Monthly power for case clearances, pooled property and violent crime. Line color is how many agencies adopt per year. The dashed line is 80% power.](../output/power_curves_month_clear_share_violent_property.png){#fig-power-clear fig-align="center" width="6.5in"}
+
+![Monthly power for $\log(\text{count} + 1)$ crime counts, pooled property and violent crime. Line color is how many agencies adopt per year. The dashed line is 80% power.](../output/power_curves_month_log_offenses_violent_property.png){#fig-power-counts fig-align="center" width="6.5in"}
 
 # Pre-Registration Plan
 
@@ -47,30 +49,26 @@ This section is the pre-registration plan for the outcome analysis. It will be p
 
 ## Data and Sample
 
-Offenses, arrests, and exceptional clearances come from the NIBRS offense, arrestee, and administrative segments from 2015-2024. Peregrine will supply the list of participating agencies and their specific adoption timing. Agencies will be matched to NIBRS data by ORI. For each crime series, an agency enters the panel from the first year after which every year has all 12 months reported, at least 20 offenses net of exceptional clearances.
+Offenses, arrests, and exceptional clearances come from the NIBRS offense, arrestee, and administrative segments from 2015-2025. Peregrine will supply the list of participating agencies and their specific adoption timing. Agencies will be matched to NIBRS data by ORI. For each crime series, an agency enters the panel from the first year after which every year has all 12 months reported, at least 20 offenses net of exceptional clearances.
 
 ## Outcomes
 
-The unit of analysis is the agency-month and agency-year. Within each outcome type, analyses will investigate total violent crime, total property crime, and individual index offenses, each transformed in to:
+The main unit of analysis is the agency-month. The main outcomes are clearance rates and crime counts transformed as $\log(\text{count} + 1)$. The pooled violent and property series are the main endpoints for both main outcomes.
 
 - **Clearance rates:** offenses cleared by an arrest divided by total offenses minus those exceptionally cleared.
-- **Clearance counts:** the number of offenses cleared by an arrest, transformed to $\log(\text{offenses} + 1)$.
-- **Crime counts:** the number of reported offenses, transformed to $\log(\text{offenses} + 1)$.
+- **Crime counts:** the number of reported offenses, transformed to $\log(\text{count} + 1)$.
 
+Secondary outcomes are:
+
+- **Clearance counts** (by crime type): the number of offenses cleared by an arrest, transformed to $\log(\text{offenses} + 1)$.
+- **Crime counts** with Poisson regression (for combined and by crime type).
+- **Clearance proportions** with logit models (for combined and by crime type).
+
+The logit and Poisson models are likely to gain additional power, especially for the clearances.
 
 ## Estimation
 
 Since Peregrine adoption is staggered across time, effects will be estimated with the imputation staggered difference-in-differences estimator [@borusyak2024revisiting], yielding the average treatment effect on the treated (ATT). Additionally, event-study estimates for each month after adoption will be reported alongside it to identify effect changes over time and facilitate parallel trends testing procedures.
-
-## Robustness
-
-These are reported in full but are not the basis for the main conclusions:
-
-- Count models for count outcomes
-- The Callaway and Sant'Anna estimator as an alternative to the imputation estimator
-- Quarterly and yearly aggregation
-- Placebo testing, randomly shuffling adoption dates to investigate the potential Type I error
-- Various control agency subsets
 
 # Written Deliverables
 

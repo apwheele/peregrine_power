@@ -161,8 +161,11 @@ for (tu in c("year", "month")) {
            x = if (oc %in% c("n_offenses", "log_offenses")) "Simulated Reduction" else "Simulated Increase",
            y = "Power",
            color = "Agencies per Rollout Year (K)") +
-      theme_minimal() +
-      theme(legend.position = "inside",          # legend in the empty bottom-right cell
+      theme_bw() +
+      theme(panel.border = element_rect(colour = "black", fill = NA),
+            strip.background = element_rect(fill = "grey85", colour = "black"),
+            strip.text = element_text(size = 11, face = "bold", colour = "black"),
+            legend.position = "inside",          # legend in the empty bottom-right cell
             legend.position.inside = c(0.88, 0.25))
 
     ggsave(here("output", paste0("power_curves_", tu, "_", oc, ".png")),
@@ -189,7 +192,10 @@ for (tu in c("year", "month")) {
          x = "Simulated Effect",
          y = "Power",
          color = "Agencies per Rollout Year (K)") +
-    theme_minimal()
+    theme_bw() +
+    theme(panel.border = element_rect(colour = "black", fill = NA),
+          strip.background = element_rect(fill = "grey85", colour = "black"),
+          strip.text = element_text(size = 11, face = "bold", colour = "black"))
 
   ggsave(here("output", paste0("power_curves_", tu, "_violent_property.png")),
          power_plot, width = 8, height = 7)
@@ -212,8 +218,11 @@ for (tu in c("year", "month")) {
            x = if (oc %in% c("n_offenses", "log_offenses")) "Simulated Reduction" else "Simulated Increase",
            y = "Power",
            color = "Agencies per Rollout Year (K)") +
-      theme_minimal() +
-      theme(legend.position = "bottom")
+      theme_bw() +
+      theme(panel.border = element_rect(colour = "black", fill = NA),
+            strip.background = element_rect(fill = "grey85", colour = "black"),
+            strip.text = element_text(size = 11, face = "bold", colour = "black"),
+            legend.position = "bottom")
 
     ggsave(here("output", paste0("power_curves_", tu, "_", oc, "_violent_property.png")),
            power_plot, width = 8, height = 5)
